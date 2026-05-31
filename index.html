@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maeva Game Shop</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+:root{--accent:#00f2ff;--card:rgba(26,29,41,0.95);--red:#ff3e3e;--green:#00ff88;--gray:#a0aec0}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:Poppins;background:#0b0d14;color:#fff;padding:20px;min-height:100vh}
+#notif{position:fixed;top:-80px;left:50%;transform:translateX(-50%);background:var(--accent);color:#000;padding:12px 20px;border-radius:8px;font-weight:700;z-index:999;transition:0.4s;width:90%;max-width:400px;text-align:center}
+.box{background:var(--card);padding:25px;border-radius:15px;margin:20px auto;max-width:400px;border:1px solid #30364d}
+h3{color:var(--accent);margin-bottom:20px;font-size:1rem;text-align:center}
+label{font-size:0.75rem;color:var(--gray);margin-bottom:8px;display:block;font-weight:600}
+input,select{width:100%;padding:14px;border-radius:10px;border:1px solid #30364d;background:#0b0d14;color:white;font-size:1rem;transition:0.3s}
+input:focus{border-color:var(--accent);outline:none}
+.row{display:flex;gap:8px}
+.row input{flex:1}
+.row select{width:110px}
+button{width:100%;padding:15px;background:var(--red);border:none;border-radius:10px;color:white;font-weight:800;cursor:pointer;margin-top:15px;font-size:0.9rem;transition:0.3s}
+button:hover{opacity:0.8}
+.btn-verify{width:auto;padding:14px 15px;background:var(--accent);color:#000;font-weight:700}
+.loading{display:none;color:var(--accent);font-size:0.8rem;margin-top:5px}
+.loading i{animation:spin 1s linear infinite;margin-right:5px}
+@keyframes spin{100%{transform:rotate(360deg)}}
+.pseudo-ok{border:2px solid var(--green)!important}
+small{color:#ff3e3e;font-size:0.7rem;margin-top:5px;display:block}
+</style>
+</head>
+<body>
+
+<div id="notif">Message</div>
+
+<div class="box">
+<h3><i class="fa fa-shield-halved"></i> VÉRIFICATION COMPTE MENA</h3>
+
+<label>PLAYER ID UID</label>
+<div class="row">
+<input type="number" id="uid" placeholder="15027803456" inputmode="numeric">
+<select id="region">
+<option value="mena">MENA</option>
+<option value="mg">MG</option>
+<option value="id">ID</option>
+<option value="br">BR</option>
+</select>
+<button class="btn-verify" onclick="fetchPseudo()">VÉRIFIER</button>
+</div>
+<div class="loading" id="loader"><i class="fa fa-spinner"></i> Connexion shop2game...</div>
+
+<label style="margin-top:15px">PSEUDO DÉTECTÉ</label>
+<input type="text" id="pseudo" placeholder="Clique VÉRIFIER pour auto" readonly>
+<small>Si introuvable → tape pseudo manuel</small>
+
+<button onclick="continuer()"><i class="fa fa-arrow-right"></i> CONTINUER</button>
+</div>
+
+<script>
+let uid="",pseudo="";
+
+// URL de ton API. Sur Vercel laisse "/api/verify"
+const API_URL = "/api/verify";
+
+function notif(msg,couleur='var(--accent)'){
+const n=document.getElementById('notif');
+n.innerText=msg;
+n.style.background=couleur;
+n.style.top="20px";
+setTimeout(()=>n.style.top="-80px",3500);
+}
+
+async function fetchPseudo(){
+uid=document.getElementById('uid').value.trim();
+const region=document.getElementById('region').value;
+const loader=document.getElementById('loader');
+const pseudoInput=document.getElementById('pseudo');
+
+if(!uid || uid.length<9){
+notif("UID invalide! 9-10 chiffres minimum");
+return
+}
+
+loader.style.display="block";
+pseudoInput.value="";
+pseudoInput.readOnly=true;
+pseudoInput.placeholder="Recherche en cours...";
+pseudoInput.classList.remove('pseudo-ok');
+
+try{
+let res = await fetch(`${API_URL}?uid=${uid}&region=${region}`);
+let data = await res.json();
+
+if(data.error==0 && data.username){
+pseudo = data.username;
+pseudoInput.value = pseudo;
+pseudoInput.classList.add('pseudo-ok');
+notif("✓ Trouvé: "+pseudo,'var(--green)');
+}else{
+pseudoInput.readOnly=false;
+pseudoInput.value="";
+pseudoInput.placeholder="UID introuvable - Tape manuel";
+notif("✗ UID non trouvé région "+region.toUpperCase());
+}
+}catch(e){
+pseudoInput.readOnly=false;
+pseudoInput.value="";
+pseudoInput.placeholder="Erreur serveur - Tape manuel";
+notif("✗ Erreur connexion API");
+console.error(e);
+}
+
+loader.style.display="none";
+}
+
+function continuer(){
+uid=document.getElementById('uid').value.trim();
+pseudo=document.getElementById('pseudo').value.trim();
+if(!uid||!pseudo) return notif("UID + Pseudo requis!");
+notif("Compte vérifié ✅",'var(--green)');
+console.log("UID:",uid,"Pseudo:",pseudo);
+// Ici tu rediriges vers page diamants
+}
+</script>
+</body>
+</html>
